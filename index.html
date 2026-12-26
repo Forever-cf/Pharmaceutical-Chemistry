@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FAFAFA">
+  <title>药名 ↔ 结构 抽卡</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="app">
+
+  <!-- 主页 -->
+  <section id="view-home" class="view">
+    <header class="app-header">
+      <h1>药名 ↔ 结构</h1>
+      <p class="subtitle">药物化学 · 抽卡背诵</p>
+    </header>
+
+    <div class="mode-list">
+      <button class="mode-card" id="btn-name-structure" type="button">
+        <span class="mode-kicker">看药名</span>
+        <span class="mode-title">看药名识结构</span>
+        <span class="mode-desc">仅掌握 · 可抽 <b id="count-name-master">0</b> 张</span>
+      </button>
+
+      <div class="mode-card mode-card-expand">
+        <button class="mode-card-head" id="btn-structure-name" type="button" aria-expanded="false">
+          <span class="mode-kicker">看结构</span>
+          <span class="mode-title">看结构识药名</span>
+          <span class="mode-desc">选择层级后开始</span>
+        </button>
+        <div class="tier-panel hidden" id="structure-tier-panel">
+          <button class="tier-option" data-tier="掌握" type="button">
+            <span>仅掌握</span><span class="tier-count" id="count-structure-master">0</span>
+          </button>
+          <button class="tier-option" data-tier="熟悉" type="button">
+            <span>仅熟悉</span><span class="tier-count" id="count-structure-familiar">0</span>
+          </button>
+          <button class="tier-option" data-tier="掌握与熟悉" type="button">
+            <span>掌握与熟悉</span><span class="tier-count" id="count-structure-all">0</span>
+          </button>
+        </div>
+      </div>
+
+      <button class="mode-card" id="btn-records" type="button">
+        <span class="mode-kicker">记录</span>
+        <span class="mode-title">错误频次记录集</span>
+        <span class="mode-desc" id="home-records-desc">查看全部药物与练习记录</span>
+      </button>
+    </div>
+
+    <p class="home-stats" id="home-stats"></p>
+    <p class="home-note">结构图来自药化复习资料与 PubChem；缺失项会显示“结构图待补”，补图后自动生效。</p>
+  </section>
+
+  <!-- 答题页 -->
+  <section id="view-quiz" class="view hidden">
+    <div class="topbar">
+      <button class="text-btn" id="quiz-back" type="button" data-no-reveal>← 返回</button>
+      <div class="topbar-title">
+        <span id="quiz-mode-label"></span>
+        <span class="pill" id="quiz-tier-badge"></span>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-text" id="quiz-progress-text"></div>
+      <div class="progress-track"><div class="progress-fill" id="quiz-progress-fill"></div></div>
+    </div>
+
+    <div id="quiz-body">
+      <div class="quiz-question" id="quiz-question"></div>
+      <div class="quiz-hint" id="quiz-hint">点击屏幕任意位置查看答案</div>
+      <div class="quiz-answer hidden" id="quiz-answer"></div>
+    </div>
+
+    <div class="quiz-actions hidden" id="quiz-actions">
+      <button class="result-btn correct" data-outcome="correct" data-no-reveal type="button">正确</button>
+      <button class="result-btn partial" data-outcome="partial" data-no-reveal type="button">基本正确</button>
+      <button class="result-btn wrong" data-outcome="wrong" data-no-reveal type="button">错误</button>
+      <button class="result-btn skip" data-outcome="skip" data-no-reveal type="button">跳过</button>
+    </div>
+
+    <div class="quiz-complete hidden" id="quiz-complete">
+      <div class="complete-badge">本轮完成</div>
+      <p class="complete-text" id="quiz-complete-text"></p>
+      <div class="complete-actions">
+        <button class="primary-btn" id="quiz-again" data-no-reveal type="button">再来一轮</button>
+        <button class="secondary-btn" id="quiz-records" data-no-reveal type="button">查看记录</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 错误频次记录集 -->
+  <section id="view-records" class="view hidden">
+    <div class="topbar">
+      <button class="text-btn" id="records-back" type="button">← 返回</button>
+      <div class="topbar-title">错误频次记录集</div>
+    </div>
+
+    <div class="records-toolbar">
+      <div class="segmented" id="sort-segmented">
+        <button class="seg-btn active" data-sort="order" type="button">按顺序</button>
+        <button class="seg-btn" data-sort="score" type="button">按错误频次</button>
+      </div>
+      <select class="filter-select" id="tier-filter" aria-label="筛选层级">
+        <option value="all">全部</option>
+        <option value="掌握">掌握</option>
+        <option value="熟悉">熟悉</option>
+      </select>
+    </div>
+
+    <p class="records-note" id="records-note"></p>
+    <ul class="records-list" id="records-list"></ul>
+
+    <div class="records-actions">
+      <button class="secondary-btn" id="export-btn" type="button">导出 JSON</button>
+      <button class="secondary-btn" id="import-btn" type="button">导入 JSON</button>
+      <button class="danger-btn" id="clear-btn" type="button">清空记录</button>
+      <input id="import-file" type="file" accept=".json,application/json" hidden>
+    </div>
+  </section>
+
+  <!-- 记录详情弹层 -->
+  <div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-label="药物记录详情">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card">
+      <button class="modal-close" id="modal-close" type="button">关闭</button>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/records.js"></script>
+<script src="js/study.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
